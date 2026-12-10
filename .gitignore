@@ -29,3 +29,7 @@ cypress.env.json
 
 # PWA dev files
 /dev-dist/*
+
+# nix
+.direnv
+result

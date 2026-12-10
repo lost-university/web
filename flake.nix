@@ -12,7 +12,10 @@
         pkgs = inputs.nixpkgs.legacyPackages.${system};
       in
       {
-        devShells.default = pkgs.mkShell { nativeBuildInputs = [ pkgs.nodejs ]; };
+        devShells.default = pkgs.mkShell {
+          nativeBuildInputs = [ pkgs.nodejs ];
+          CYPRESS_RUN_BINARY = "${pkgs.cypress}/bin/Cypress";
+        };
         formatter = pkgs.nixfmt-tree;
       }
     );
