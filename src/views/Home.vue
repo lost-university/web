@@ -75,6 +75,25 @@
         Übersicht der ECTS Punkte
       </span>
       <div class="my-2 flex items-center">
+        <label for="studienordnung-select">
+          Studiengang:
+        </label>
+        <select
+          id="studienordnung-select"
+          :value="studienordnung"
+          class="ml-2 px-3 py-2 rounded-sm bg-gray-200 dark:bg-gray-700"
+          @change="onStudienordnungChange"
+        >
+          <option
+            v-for="so in studienOrdnungen"
+            :key="so.id"
+            :value="so.id"
+          >
+            {{ so.label }}
+          </option>
+        </select>
+      </div>
+      <div class="my-2 flex items-center">
         <label for="last-semester-select">
           Erstes Semester:
         </label>
@@ -137,9 +156,39 @@ import { UnknownModule } from '../helpers/types';
 import { SemesterInfo } from "../helpers/semester-info";
 import Categories from '../components/Categories.vue';
 import { StorageHelper } from '../helpers/storage-helper';
-import { store } from '../helpers/store';
+import { store, type Studienordnung } from '../helpers/store';
 import { mapGetters } from 'vuex';
 import AccreditedModules from '../components/AccreditedModules.vue';
+
+const STUDIENORDNUNGEN: { id: Studienordnung; label: string }[] = [
+  { id: '23', label: 'Informatik (HS 23)' },
+  { id: '21', label: 'Informatik (HS 21)' },
+  { id: 'E24', label: 'Elektrotechnik (HS 24)' },
+  { id: 'E21', label: 'Elektrotechnik (HS 21)' },
+  { id: 'DD24', label: 'Digital Design (HS 24)' },
+];
+
+const STUDIENORDNUNG_URL_MAP: Record<string, string> = {
+  '21': 'https://studien.ost.ch/allStudies/10191_I.html',
+  '23': 'https://studien.ost.ch/allStudies/10246_I.html',
+  'E21': 'https://studien.ost.ch/allStudies/10198_E.html',
+  'E24': 'https://studien.ost.ch/allStudies/10263_E.html',
+  'DD24': 'https://studien.ost.ch/allStudies/10260_DD.html',
+};
+
+const isStudienordnung = (value: string | undefined): value is Studienordnung => {
+  return STUDIENORDNUNGEN.some(so => so.id === value);
+};
+
+const inferStudienordnung = (startSemester: SemesterInfo | undefined): Studienordnung => {
+  const isNewInformatik = startSemester
+    && (startSemester.year > 2023
+      || (startSemester.year === 2023 && !startSemester.isSpringSemester));
+  if (isNewInformatik) {
+    return '23';
+  }
+  return '21';
+};
 
 export default defineComponent({
   name: 'Home',
@@ -153,10 +202,8 @@ export default defineComponent({
   data() {
     return {
       selectableStartSemesters: SemesterInfo.selectableStartSemesters,
-      studienOrdnungToUrlMap: {
-        '21': 'https://studien.ost.ch/allStudies/10191_I.html',
-        '23': 'https://studien.ost.ch/allStudies/10246_I.html'
-      },
+      studienOrdnungen: STUDIENORDNUNGEN,
+      studienOrdnungToUrlMap: STUDIENORDNUNG_URL_MAP,
       errorMessages: [] as string[],
       unknownModules: [] as UnknownModule[],
     };
@@ -238,10 +285,29 @@ export default defineComponent({
         window.location.hash,
         (semesterNumber: number, moduleId: string) => this.showUnknownModulesError(semesterNumber, moduleId)
       );
+
+      const explicitStudienordnung = StorageHelper.getStudienordnungFromUrlHash(window.location.hash);
+      const studienordnung = isStudienordnung(explicitStudienordnung)
+        ? explicitStudienordnung
+        : inferStudienordnung(startSemester);
+      store.commit('setStudienordnung', studienordnung);
+
       store.commit('setValidationEnabled', validationEnabled);
       store.commit('setSemesters', semesters);
       store.commit('setAccreditedModules', accreditedModules);
       store.dispatch('setStartSemester', startSemester).then(() => this.updateUrlFragment());
+    },
+    setStudienordnung(studienordnung: string) {
+      if (!isStudienordnung(studienordnung)) {
+        return;
+      }
+      store.dispatch('setStudienordnung', studienordnung).then(() => {
+        StorageHelper.saveStudienordnung(studienordnung);
+        this.updateUrlFragment();
+      });
+    },
+    onStudienordnungChange(event: Event) {
+      this.setStudienordnung((event.target as HTMLSelectElement).value);
     },
     updateUrlFragment() {
       StorageHelper.updateUrlFragment();

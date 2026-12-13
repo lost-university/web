@@ -10,8 +10,27 @@ export class StorageHelper {
   private static readonly URL_SEMESTER_SEPARATOR = '-';
   private static readonly URL_START_SEMESTER_KEY = 'startSemester';
   private static readonly URL_VALIDATION_ENABLED_KEY = 'validation';
+  private static readonly URL_STUDIENORDNUNG_KEY = 'studienordnung';
+  private static readonly LOCALSTORAGE_STUDIENORDNUNG_KEY = 'studienordnung';
   private static readonly URL_PLAN_INDICATOR = `#/${this.URL_PLAN_KEY}/`;
   private static readonly URL_ACCREDITED_MODULE_INFO_SEPARATOR = '.';
+
+  static getStudienordnungFromUrlHash(urlHash: string): string | undefined {
+    const query = urlHash.split('?')[1];
+    if (query != undefined) {
+      const queryParameters = parseQuery(query);
+      const studienordnung = queryParameters[this.URL_STUDIENORDNUNG_KEY];
+      if (typeof studienordnung === 'string' && studienordnung) {
+        return studienordnung;
+      }
+    }
+    const cached = localStorage.getItem(this.LOCALSTORAGE_STUDIENORDNUNG_KEY);
+    return cached ? cached : undefined;
+  }
+
+  static saveStudienordnung(studienordnung: string) {
+    localStorage.setItem(this.LOCALSTORAGE_STUDIENORDNUNG_KEY, studienordnung);
+  }
 
   static getDataFromUrlHash(
     urlHash: string,
@@ -38,7 +57,8 @@ export class StorageHelper {
           newSemesters,
           accreditedModules,
           newStartSemester,
-          validation
+          validation,
+          this.getStudienordnungFromUrlHash(urlHash)
         );
         const newestHash = `${this.URL_PLAN_INDICATOR}${hashFromNewSemesters}`;
         if (urlHash !== newestHash) {
@@ -57,7 +77,14 @@ export class StorageHelper {
     const accreditedModules = store.getters.accreditedModules;
     const startSemester = store.getters.startSemester;
     const validationEnabled = store.getters.validationEnabled;
-    const plan = this.getUrlHashFromPlanData(semesters, accreditedModules, startSemester, validationEnabled);
+    const studienordnung = store.getters.studienordnung;
+    const plan = this.getUrlHashFromPlanData(
+      semesters,
+      accreditedModules,
+      startSemester,
+      validationEnabled,
+      studienordnung
+    );
 
     window.location.hash = `/${this.URL_PLAN_KEY}/${plan}`;
 
@@ -70,7 +97,8 @@ export class StorageHelper {
     semesters: Semester[],
     accreditedModules: AccreditedModule[],
     startSemester: SemesterInfo | undefined,
-    validationEnabled: boolean
+    validationEnabled: boolean,
+    studienordnung?: string
   ): string {
     let plan = semesters
       .map((semester) => semester.moduleIds.join(this.URL_MODULE_SEPARATOR))
@@ -94,6 +122,9 @@ export class StorageHelper {
     }
     if(validationEnabled !== true) {
       query.push(`${this.URL_VALIDATION_ENABLED_KEY}=${validationEnabled}`);
+    }
+    if(studienordnung !== undefined) {
+      query.push(`${this.URL_STUDIENORDNUNG_KEY}=${studienordnung}`);
     }
     if(query.length) {
       plan += `?${query.join('&')}`;

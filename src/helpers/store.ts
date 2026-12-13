@@ -3,10 +3,14 @@ import { AccreditedModule, Category, Focus, Module, Semester } from './types';
 import { SemesterInfo } from './semester-info';
 import { getColorClassForCategoryId } from '../helpers/color-helper';
 
-const BASE_URL = 'https://raw.githubusercontent.com/lost-university/data/main/data';
+// TODO: change
+const BASE_URL = 'https://raw.githubusercontent.com/lost-university/data/refs/heads/additional-courses-E-DD/data';
+// const BASE_URL = 'https://raw.githubusercontent.com/lost-university/data/main/data';
 const ROUTE_MODULES = '/modules.json';
 const ROUTE_CATEGORIES = '/categories.json';
 const ROUTE_FOCUSES = '/focuses.json';
+
+export type Studienordnung = '21' | '23' | 'E21' | 'E24' | 'DD24';
 
 export const store = createStore({
   state () {
@@ -17,7 +21,7 @@ export const store = createStore({
       semesters: [] as Semester[],
       focuses: [] as Focus[],
       startSemester: undefined as SemesterInfo | undefined,
-      studienordnung: '21' as '21' | '23',
+      studienordnung: '21' as Studienordnung,
       validationEnabled: true,
     }
   },
@@ -115,7 +119,7 @@ export const store = createStore({
     setStartSemester(state, startSemester: SemesterInfo) {
       state.startSemester = startSemester;
     },
-    setStudienordnung(state, studienordnung: '21' | '23') {
+    setStudienordnung(state, studienordnung: Studienordnung) {
       state.studienordnung = studienordnung;
     },
     setValidationEnabled(state, validationEnabled: boolean) {
@@ -206,17 +210,19 @@ export const store = createStore({
     async setStartSemester (context, startSemester: SemesterInfo) {
       context.commit('setStartSemester', startSemester);
 
-      if(startSemester?.year > 2023 || (startSemester?.year === 2023 && !startSemester?.isSpringSemester)) {
-        context.commit('setStudienordnung', '23');
-      } else {
-        context.commit('setStudienordnung', '21');
-      }
-
       await store.dispatch('loadCategories');
       await store.dispatch('loadFocuses');
 
       context.commit('updateNameOfAllSemesters');
       context.commit('updateNextPossibleSemesterOfAllModules');
+      store.dispatch('updateValidationInfoOfAllModules');
+    },
+    async setStudienordnung (context, studienordnung: Studienordnung) {
+      context.commit('setStudienordnung', studienordnung);
+
+      await store.dispatch('loadCategories');
+      await store.dispatch('loadFocuses');
+
       store.dispatch('updateValidationInfoOfAllModules');
     },
     updateValidationInfoOfAllModules(context) {
