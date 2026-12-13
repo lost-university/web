@@ -1,31 +1,43 @@
 <template>
   <div class="print:hidden">
     <hr class="border-gray-200">
-    <footer class="flex items-center p-4 justify-between">
-      <div class="text-sm">
-        <span>© 2025 </span>
-        <span
-          v-for="(contributor, index) in contributors"
-          :key="contributor.githubHandle"
+    <footer class="p-4">
+      <div class="flex items-center justify-between">
+        <div class="text-sm">
+          <span>© 2025 </span>
+          <span
+            v-for="(contributor, index) in contributors"
+            :key="contributor.githubHandle"
+          >
+            <a
+              :href="'https://github.com/' + contributor.githubHandle"
+              class="hover:text-purple-800"
+              target="_blank"
+              rel="noopener noreferrer"
+            >{{ contributor.name }}</a>
+            <span>{{ index != contributors.length - 1 ? ', ' : '' }}</span>
+          </span>
+        </div>
+        <a
+          class="hover:text-purple-800"
+          href="https://github.com/lost-university"
         >
-          <a
-            :href="'https://github.com/' + contributor.githubHandle"
-            class="hover:text-purple-800"
-            target="_blank"
-            rel="noopener noreferrer"
-          >{{ contributor.name }}</a>
-          <span>{{ index != contributors.length - 1 ? ', ' : '' }}</span>
-        </span>
+          <font-awesome-icon
+            :icon="['fab', 'github']"
+            size="2x"
+          />
+        </a>
       </div>
-      <a
-        class="hover:text-purple-800"
-        href="https://github.com/lost-university"
-      >
-        <font-awesome-icon
-          :icon="['fab', 'github']"
-          size="2x"
-        />
-      </a>
+      <br />
+      <div class="flex items-center space-x-8">
+        <span>Partner:</span>
+        <a href="https://www.open-ost.ch">
+          <img class="h-8" src="/open-ost.png?url" />
+        </a>
+        <a href="https://www.studentenportal.ch">
+          <img class="h-8" src="/studentenportal.png?url" />
+        </a>
+      </div>
     </footer>
   </div>
 </template>
@@ -56,7 +68,8 @@ export default defineComponent({
         { name: "Leo Oetterli", githubHandle: "pheonix8" },
         { name: "Martin Arendar", githubHandle: "arenmar" },
         { name: "Simon Ott", githubHandle: "simonott1" },
-        { name: "Roman Weber", githubHandle: "Janooski" }
+        { name: "Roman Weber", githubHandle: "Janooski" },
+        { name: "Georgiy Shevoroshkin", githubHandle: "omega-800" }
       ],
     },
   },
